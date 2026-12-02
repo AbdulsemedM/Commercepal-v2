@@ -1,3 +1,4 @@
+import 'package:commercepal/core/locale/market_auto_detect.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:commercepal/core/constants/country_currency_constants.dart';
@@ -50,6 +51,8 @@ class _CountrySelectionBottomSheetState
     });
 
     await _storage.saveSelectedCountry(countryCode);
+
+    await _storage.writeData(key: MarketAutoDetect.userChosenKey, value: 'true');
     HapticFeedback.mediumImpact();
 
     if (!mounted) return;

@@ -1,3 +1,4 @@
+import 'package:commercepal/core/locale/market_auto_detect.dart';
 import 'package:flutter/material.dart';
 import 'package:commercepal/core/constants/country_currency_constants.dart';
 import 'package:commercepal/core/storage/storage.dart';
@@ -38,6 +39,7 @@ class _CountrySelectionDialogState extends State<CountrySelectionDialog> {
 
   Future<void> _saveSelection() async {
     await _storage.saveSelectedCountry(_selectedCountryCode);
+    await _storage.writeData(key: MarketAutoDetect.userChosenKey, value: 'true');
     if (mounted) {
       Navigator.of(context).pop(_selectedCountryCode);
     }

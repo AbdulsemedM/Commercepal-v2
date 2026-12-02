@@ -66,7 +66,10 @@ void main() async {
     await Env.initialize();
   }
 
+  // Pick the market (Kenya → KES + M-Pesa) from where the shopper is now.
+  // Wait briefly so the first screen already shows the right currency; a slow
+  // network finishes in the background instead of delaying startup.
+  await MarketAutoDetect.run()
+      .timeout(const Duration(milliseconds: 2500), onTimeout: () {});
   runApp(const MyApp());
-  // Kenya → KES + M-Pesa on first launch, like the website (non-blocking).
-  unawaited(MarketAutoDetect.runOnce());
 }

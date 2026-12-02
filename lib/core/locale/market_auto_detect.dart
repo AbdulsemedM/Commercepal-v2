@@ -1,46 +1,98 @@
+import 'dart:async';
+
 import 'package:commercepal/core/logging/app_logger.dart';
 import 'package:commercepal/core/storage/storage.dart';
 import 'package:commercepal/services/api_service.dart';
+import 'package:dio/dio.dart';
 
-/// First launch only: pick the shopping market from the shopper's location,
-/// like the website does (`/api/geo`). Today this switches Kenyan shoppers to
-/// Kenya / KES so they see shilling prices and M-Pesa; everyone else keeps the
-/// Ethiopia / ETB default. A choice the user made in settings is never changed.
+/// Picks the shopping market from where the shopper is right now, like the
+/// website does. Kenya → Kenya / KES (shilling prices + M-Pesa); a shopper
+/// auto-switched to Kenya who is now elsewhere goes back to Ethiopia / ETB.
+///
+/// Runs on every launch (not just the first one), so someone who installed the
+/// app in Ethiopia and later opens it in Nairobi still gets KES. A country or
+/// currency the shopper picked in Settings always wins and is never changed.
 class MarketAutoDetect {
   MarketAutoDetect._();
 
-  static const String _selectedCountryKey = 'selected_country_code';
-  static const String _doneKey = 'market_auto_detect_done';
+  /// Set when the shopper picks a country or currency in Settings.
+  static const String userChosenKey = 'market_user_chosen';
+
+  /// Website lookup (Cloudflare country header / IP lookup). The API host has
+  /// no geo endpoint, so the app asks the storefront, as the website does.
+  static const String _websiteGeoUrl = 'https://commercepal.com/api/geo';
 
   static const Map<String, String> _currencyByCountry = <String, String>{
     'KE': 'KES',
   };
 
-  static Future<void> runOnce({ApiService? api}) async {
+  static const String _defaultCountry = 'ET';
+  static const String _defaultCurrency = 'ETB';
+
+  /// Kept for existing call sites.
+  static Future<void> runOnce({ApiService? api, Dio? http}) =>
+      run(api: api, http: http);
+
+  static Future<void> run({ApiService? api, Dio? http}) async {
     final Storage storage = Storage();
     try {
-      if (await storage.readData(_doneKey) == 'true') return;
-      final String? chosen = await storage.readData(_selectedCountryKey);
-      if (chosen != null && chosen.isNotEmpty) {
-        await storage.writeData(key: _doneKey, value: 'true');
-        return;
-      }
+      if (await storage.readData(userChosenKey) == 'true') return;
 
-      final response = await (api ?? ApiService()).get<Map<String, dynamic>>(
-        '/api/geo',
-      );
-      final Object? code = response.data?['countryCode'];
-      final String? currency =
-          code is String ? _currencyByCountry[code.toUpperCase()] : null;
-      if (currency != null) {
-        await storage.saveSelectedCountry((code as String).toUpperCase());
-        await storage.saveSelectedCurrency(currency);
-        AppLogger.i('Market auto-detected: $code / $currency');
+      final String? country = await _lookupCountry(api: api, http: http);
+      if (country == null) return; // unknown: leave the current market alone
+
+      final String currentCountry = await storage.getSelectedCountry();
+      final String? marketCurrency = _currencyByCountry[country];
+
+      if (marketCurrency != null) {
+        if (currentCountry != country ||
+            await storage.getSelectedCurrency() != marketCurrency) {
+          await storage.saveSelectedCountry(country);
+          await storage.saveSelectedCurrency(marketCurrency);
+          AppLogger.i('Market auto-detected: $country / $marketCurrency');
+        }
+      } else if (_currencyByCountry.containsKey(currentCountry)) {
+        // Was auto-switched to a special market (e.g. Kenya) but is now
+        // somewhere else: back to the default market.
+        await storage.saveSelectedCountry(_defaultCountry);
+        await storage.saveSelectedCurrency(_defaultCurrency);
+        AppLogger.i('Market auto-detected: $country → $_defaultCountry / $_defaultCurrency');
       }
-      await storage.writeData(key: _doneKey, value: 'true');
     } catch (e) {
-      // Offline or lookup failed: try again next launch.
       AppLogger.w('Market auto-detect skipped: $e');
     }
+  }
+
+  static Future<String?> _lookupCountry({ApiService? api, Dio? http}) async {
+    try {
+      final Dio client = http ??
+          Dio(BaseOptions(
+            connectTimeout: const Duration(seconds: 4),
+            receiveTimeout: const Duration(seconds: 4),
+            headers: <String, String>{'Accept': 'application/json'},
+          ));
+      final Response<dynamic> res = await client.get<dynamic>(_websiteGeoUrl);
+      final String? code = _code(res.data);
+      if (code != null) return code;
+    } catch (e) {
+      AppLogger.w('Website geo lookup failed: $e');
+    }
+    try {
+      final response =
+          await (api ?? ApiService()).get<Map<String, dynamic>>('/api/geo');
+      return _code(response.data);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String? _code(Object? data) {
+    if (data is Map) {
+      final Object? code = data['countryCode'];
+      if (code is String && RegExp(r'^[A-Za-z]{2}$').hasMatch(code.trim())) {
+        return code.trim().toUpperCase();
+      }
+    }
+    return null;
   }
 }
