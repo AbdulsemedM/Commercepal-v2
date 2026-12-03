@@ -34,6 +34,10 @@ class CheckoutRequest {
   /// Affiliate that referred this customer (web: `referralCode` storage).
   final String? affiliateReferralCode;
 
+  /// Total shown to the shopper. The server refuses with CHECKOUT_PRICE_CHANGED (409),
+  /// before creating the order or sending any M-Pesa prompt, if its total differs.
+  final double? expectedTotal;
+
   CheckoutRequest({
     required this.channel,
     required this.currency,
@@ -44,6 +48,7 @@ class CheckoutRequest {
     this.paymentAccount,
     this.promoCode,
     this.affiliateReferralCode,
+    this.expectedTotal,
   });
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -58,6 +63,8 @@ class CheckoutRequest {
         'promoCode': promoCode,
         if (affiliateReferralCode != null && affiliateReferralCode!.isNotEmpty)
           'affiliateReferralCode': affiliateReferralCode!,
+        if (expectedTotal != null && expectedTotal! > 0)
+          'expectedTotal': expectedTotal,
       };
 }
 

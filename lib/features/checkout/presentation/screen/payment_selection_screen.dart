@@ -401,11 +401,24 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     }
   }
 
+  /// Reads the server's new total from a CHECKOUT_PRICE_CHANGED refusal, if this is one.
+  static ({double total, String currency})? _priceChangedFrom(Object error) {
+    if (error is! DioException) return null;
+    final data = error.response?.data;
+    final String message = data is Map ? '${data['message'] ?? ''}' : '$data';
+    final match =
+        RegExp(r'\|actualTotal=([\d.]+)\|currency=([A-Z]{3})').firstMatch(message);
+    if (match == null) return null;
+    final double? total = double.tryParse(match.group(1)!);
+    return total == null ? null : (total: total, currency: match.group(2)!);
+  }
+
   Future<void> _placeOrder(
     Cart cart,
     Address address,
-    String? phoneNumber,
-  ) async {
+    String? phoneNumber, {
+    double? acceptedTotal,
+  }) async {
     if (_selectedPaymentMethodId == null) return;
 
     setState(() {
@@ -594,6 +607,11 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
         idempotencyKey: 'checkout-${const Uuid().v4()}',
         promoCode: null,
         affiliateReferralCode: await Storage().getAffiliateReferralCode(),
+        // M-Pesa (Kenya) sends the PIN prompt inside checkout, so the server must refuse
+        // first if the price is not what the shopper was shown.
+        expectedTotal: PaymentConstants.isKasaPayMpesa(checkoutProviderCode)
+            ? (acceptedTotal ?? cart.estimatedTotal)
+            : null,
       );
 
       final response = await _checkoutRepository.checkout(checkoutRequest);
@@ -619,6 +637,39 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
             : null,
       );
     } catch (e) {
+      final priceChanged = _priceChangedFrom(e);
+      if (priceChanged != null && mounted) {
+        setState(() => _isPlacingOrder = false);
+        final String newTotal =
+            '${priceChanged.currency} ${priceChanged.total.toStringAsFixed(2)}';
+        final bool? goOn = await showDialog<bool>(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Price updated'),
+            content: Text(
+              'The supplier price changed. Your total is now $newTotal '
+              '(was ${priceChanged.currency} ${cart.estimatedTotal.toStringAsFixed(2)}). '
+              'Nothing has been charged. Continue at the new price?',
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(LocalizationService.t(ctx, 'checkout.cancel')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('Continue'),
+              ),
+            ],
+          ),
+        );
+        if (goOn == true && mounted) {
+          await _placeOrder(cart, address, phoneNumber,
+              acceptedTotal: priceChanged.total);
+        }
+        return;
+      }
       if (mounted) {
         setState(() {
           _isPlacingOrder = false;
