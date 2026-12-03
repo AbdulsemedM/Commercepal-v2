@@ -59,7 +59,29 @@ jobs:
       - name: Shorebird doctor
         run: shorebird doctor
 
+      - name: Restore signing & config files
+        # Same files the release job restores: the patch must build the app the
+        # release built (.env is bundled as an asset).
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          DOT_ENV: ${{ secrets.DOT_ENV }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
+          {
+            echo "storeFile=release.keystore"
+            echo "storePassword=${ANDROID_KEYSTORE_PASSWORD}"
+            echo "keyAlias=${ANDROID_KEY_ALIAS}"
+            echo "keyPassword=${ANDROID_KEY_PASSWORD}"
+          } > android/keystore.properties
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          printf '%s\n' "$DOT_ENV" > .env
+
       - name: Shorebird patch Android
+        # No --flutter-version: `shorebird patch` builds with the release's Flutter version.
         env:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
         run: |
@@ -68,8 +90,7 @@ jobs:
           echo "The base Shorebird release must already exist; this step fails if it does not."
           shorebird patch android \
             --release-version "${{ steps.version.outputs.value }}" \
-            --track "${TRACK}" \
-            --flutter-version=3.35.7
+            --track "${TRACK}"
 
   patch-ios:
     if: contains(github.event.inputs.platforms || 'android,ios', 'ios')
@@ -106,5 +127,4 @@ jobs:
           echo "The base Shorebird release must already exist; this step fails if it does not."
           shorebird patch ios \
             --release-version "${{ steps.version.outputs.value }}" \
-            --track "${TRACK}" \
-            --flutter-version=3.35.7
+            --track "${TRACK}"
