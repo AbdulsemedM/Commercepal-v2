@@ -24,6 +24,15 @@ jobs:
     if: contains(github.event.inputs.platforms || 'android,ios', 'android')
     runs-on: ubuntu-latest
     steps:
+      - name: Free disk space
+        # Same as the release job: the Android build plus the Shorebird cache fill the
+        # runner ("No space left on device"). Remove toolchains this job never uses.
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            /usr/local/lib/node_modules /opt/hostedtoolcache/CodeQL "$AGENT_TOOLSDIRECTORY/PyPy" || true
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          df -h /
+
       - name: Checkout
         uses: actions/checkout@v4
 
