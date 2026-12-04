@@ -69,7 +69,8 @@ jobs:
           shorebird patch android \
             --release-version "${{ steps.version.outputs.value }}" \
             --track "${TRACK}" \
-            --flutter-version=3.35.7
+            --flutter-version=3.35.7 \
+            --no-confirm
 
   patch-ios:
     if: contains(github.event.inputs.platforms || 'android,ios', 'ios')
@@ -107,4 +108,5 @@ jobs:
           shorebird patch ios \
             --release-version "${{ steps.version.outputs.value }}" \
             --track "${TRACK}" \
-            --flutter-version=3.35.7
+            --flutter-version=3.35.7 \
+            --no-confirm
