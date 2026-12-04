@@ -103,8 +103,11 @@ jobs:
 
       - name: Shorebird release Android
         # Pin to the project's Flutter stable (see .metadata); avoid "latest" SDK skew.
+        # --no-confirm: CI cannot answer Shorebird's "continue?" prompt; the last two releases
+        # (2026-12-02, 2026-12-04) sat on this step for an hour until the job was killed.
+        timeout-minutes: 40
         run: |
-          shorebird release android --flutter-version=3.35.7 -- \
+          shorebird release android --flutter-version=3.35.7 --no-confirm -- \
             --build-name=${{ steps.version.outputs.name }} \
             --build-number=${{ steps.version.outputs.build }}
 
@@ -135,4 +138,4 @@ jobs:
         run: |
           echo "iOS release requires Apple signing configured on this runner."
           echo "See docs/ota-updates.md"
-          shorebird release ios --flutter-version=3.35.7
+          shorebird release ios --flutter-version=3.35.7 --no-confirm

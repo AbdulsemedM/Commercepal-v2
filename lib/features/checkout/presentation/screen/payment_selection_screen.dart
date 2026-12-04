@@ -305,8 +305,16 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
           .map(
             (p) => _SelectablePaymentMethod(
               id: p.providerCode,
-              displayName: p.displayName,
-              iconUrl: p.iconUrl,
+              // Shown as on the website: "M-Pesa" with its logo, not the gateway name.
+              displayName: PaymentConstants.isKasaPayMpesa(p.providerCode,
+                      displayName: p.displayName)
+                  ? 'M-Pesa'
+                  : p.displayName,
+              iconUrl: PaymentConstants.isKasaPayMpesa(p.providerCode,
+                          displayName: p.displayName) &&
+                      (p.iconUrl ?? '').isEmpty
+                  ? 'https://commercepal.com/images/payment/mpesa.png'
+                  : p.iconUrl,
               providerCode: p.providerCode,
               variantCode: p.providerCode,
               currency: _cartCurrency ?? '',
@@ -334,6 +342,18 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
         setState(() {
           _paymentMethodCategories = categories;
           _isLoadingPaymentMethods = false;
+          // Kenya: M-Pesa is the way to pay, so start with it selected (as on the website);
+          // the shopper only checks the phone number and places the order.
+          if (_selectedPaymentMethodId == null &&
+              (_cartCurrency ?? '').toUpperCase() == 'KES') {
+            for (final _SelectablePaymentMethod m in selectable) {
+              if (PaymentConstants.isKasaPayMpesa(m.id)) {
+                _selectedPaymentMethodId = m.id;
+                _selectedVariantCode = null;
+                break;
+              }
+            }
+          }
         });
       }
     } catch (e) {

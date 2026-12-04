@@ -99,7 +99,8 @@ jobs:
           echo "The base Shorebird release must already exist; this step fails if it does not."
           shorebird patch android \
             --release-version "${{ steps.version.outputs.value }}" \
-            --track "${TRACK}"
+            --track "${TRACK}" \
+            --no-confirm
 
   patch-ios:
     if: contains(github.event.inputs.platforms || 'android,ios', 'ios')
@@ -136,4 +137,5 @@ jobs:
           echo "The base Shorebird release must already exist; this step fails if it does not."
           shorebird patch ios \
             --release-version "${{ steps.version.outputs.value }}" \
-            --track "${TRACK}"
+            --track "${TRACK}" \
+            --no-confirm

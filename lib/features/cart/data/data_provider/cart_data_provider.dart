@@ -150,6 +150,7 @@ class CartDataProvider {
       await _apiService.post<Map<String, dynamic>>(
         _cartMergeEndpoint,
         data: <String, dynamic>{'guestCartId': guestCartId},
+        headers: await _cartLocaleHeaders(),
         extra: <String, dynamic>{kIncludeGuestSessionExtra: true},
       );
       return true;
@@ -185,8 +186,11 @@ class CartDataProvider {
   }
 
   Future<Cart> _fetchCart({bool forceGuest = false}) async {
+    // Same market headers as add-to-cart: without them the server returns the cart in its
+    // default currency (ETB), and checkout was then placed in ETB for Kenyan shoppers.
     final response = await _apiService.get<Map<String, dynamic>>(
       _cartEndpoint,
+      headers: await _cartLocaleHeaders(),
       extra: forceGuest
           ? <String, dynamic>{
               kForceGuestSessionExtra: true,
