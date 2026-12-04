@@ -4,6 +4,7 @@ import 'package:commercepal/core/logging/app_logger.dart';
 import 'package:commercepal/core/storage/storage.dart';
 import 'package:commercepal/services/api_service.dart';
 import 'package:dio/dio.dart';
+import 'package:commercepal/core/utils/phone_countries.dart';
 
 /// Picks the shopping market from where the shopper is right now, like the
 /// website does. Kenya → Kenya / KES (shilling prices + M-Pesa); a shopper
@@ -33,12 +34,20 @@ class MarketAutoDetect {
   static Future<void> runOnce({ApiService? api, Dio? http}) =>
       run(api: api, http: http);
 
+  /// Last country the geo lookup returned (any country, not only special markets).
+  static const String detectedCountryKey = 'detected_country';
+
   static Future<void> run({ApiService? api, Dio? http}) async {
     final Storage storage = Storage();
     try {
-      if (await storage.readData(userChosenKey) == 'true') return;
-
+      await _setPhoneDefault(storage, null);
       final String? country = await _lookupCountry(api: api, http: http);
+      if (country != null) {
+        await storage.writeData(key: detectedCountryKey, value: country);
+        await _setPhoneDefault(storage, country);
+      }
+
+      if (await storage.readData(userChosenKey) == 'true') return;
       if (country == null) return; // unknown: leave the current market alone
 
       final String currentCountry = await storage.getSelectedCountry();
@@ -61,6 +70,21 @@ class MarketAutoDetect {
     } catch (e) {
       AppLogger.w('Market auto-detect skipped: $e');
     }
+  }
+
+  /// Phone fields open on the country the app is used in: this launch's lookup, else the last
+  /// one, else the selected market.
+  static Future<void> _setPhoneDefault(Storage storage, String? detected) async {
+    try {
+      final String? last = await storage.readData(detectedCountryKey);
+      final String market = await storage.getSelectedCountry();
+      for (final String? code in <String?>[detected, last, market]) {
+        if (PhoneCountries.isKnown(code)) {
+          PhoneCountries.defaultCode = code!.toUpperCase();
+          return;
+        }
+      }
+    } catch (_) {}
   }
 
   static Future<String?> _lookupCountry({ApiService? api, Dio? http}) async {

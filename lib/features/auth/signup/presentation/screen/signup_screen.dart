@@ -13,6 +13,7 @@ import 'package:commercepal/features/auth/signup/presentation/widgets/signup_wid
 import 'package:commercepal/features/auth/login/presentation/widgets/login_widgets.dart';
 import 'package:commercepal/features/auth/presentation/widgets/auth_form_widgets.dart';
 import '../../bloc/signup_bloc.dart';
+import 'package:commercepal/core/utils/phone_countries.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -336,7 +337,8 @@ class _SignupScreenState extends State<SignupScreen> {
           textDirection: TextDirection.ltr,
           child: IntlPhoneField(
             controller: _phoneController,
-            initialCountryCode: 'ET',
+            initialCountryCode: PhoneCountries.defaultCode,
+            countries: PhoneCountries.all,
             flagsButtonPadding: const EdgeInsets.symmetric(
               horizontal: Spacing.sm,
             ),
@@ -356,7 +358,7 @@ class _SignupScreenState extends State<SignupScreen> {
             ),
             onChanged: (phone) {
               setState(() {
-                _completePhoneNumber = phone.completeNumber;
+                _completePhoneNumber = PhoneCountries.completeNumber(phone.countryCode, phone.number);
                 // Update country picker when phone field country changes
                 try {
                   _selectedCountry = Country.parse(phone.countryCode);

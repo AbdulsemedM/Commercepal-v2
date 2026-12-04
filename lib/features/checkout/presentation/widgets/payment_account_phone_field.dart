@@ -3,6 +3,7 @@ import 'package:intl_phone_field/intl_phone_field.dart';
 
 import 'package:commercepal/core/design_system.dart';
 import 'package:commercepal/services/localization_service.dart';
+import 'package:commercepal/core/utils/phone_countries.dart';
 
 /// Phone field shown at checkout/retry for paymentAccount entry.
 ///
@@ -76,6 +77,7 @@ class PaymentAccountPhoneField extends StatelessWidget {
               child: IntlPhoneField(
                 controller: controller,
                 initialCountryCode: initialCountryCode,
+                countries: PhoneCountries.all,
                 flagsButtonPadding: const EdgeInsets.symmetric(
                   horizontal: Spacing.sm,
                 ),
@@ -84,8 +86,8 @@ class PaymentAccountPhoneField extends StatelessWidget {
                 style: theme.textTheme.bodyLarge,
                 onChanged: (phone) {
                   onChanged(
-                    phone.completeNumber.isNotEmpty
-                        ? phone.completeNumber
+                    phone.number.isNotEmpty
+                        ? PhoneCountries.completeNumber(phone.countryCode, phone.number)
                         : null,
                   );
                 },

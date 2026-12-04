@@ -10,6 +10,7 @@ import 'package:commercepal/core/constants/spacing.dart';
 import 'package:commercepal/services/localization_service.dart';
 import 'package:commercepal/features/auth/signup/presentation/widgets/signup_widgets.dart';
 import 'package:commercepal/features/affiliate_register/presentation/bloc/affiliate_register_cubit.dart';
+import 'package:commercepal/core/utils/phone_countries.dart';
 
 class AffiliateRegisterScreen extends StatefulWidget {
   const AffiliateRegisterScreen({super.key, this.onRegistrationSuccess});
@@ -397,7 +398,8 @@ class _AffiliateRegisterScreenState extends State<AffiliateRegisterScreen> {
         const SizedBox(height: Spacing.xs),
         IntlPhoneField(
           controller: _phoneController,
-          initialCountryCode: 'ET',
+          initialCountryCode: PhoneCountries.defaultCode,
+            countries: PhoneCountries.all,
           flagsButtonPadding: const EdgeInsets.symmetric(
             horizontal: Spacing.sm,
           ),
@@ -433,7 +435,7 @@ class _AffiliateRegisterScreenState extends State<AffiliateRegisterScreen> {
           style: Theme.of(context).textTheme.bodyLarge,
           onChanged: (phone) {
             setState(() {
-              _completePhoneNumber = phone.completeNumber;
+              _completePhoneNumber = PhoneCountries.completeNumber(phone.countryCode, phone.number);
               try {
                 _selectedCountry = Country.parse(phone.countryCode);
               } catch (_) {}

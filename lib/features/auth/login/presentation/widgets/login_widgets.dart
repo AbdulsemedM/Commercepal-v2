@@ -8,6 +8,7 @@ import 'package:commercepal/core/design_system.dart';
 import 'package:commercepal/core/utils/phone_utils.dart';
 import 'package:commercepal/features/auth/presentation/widgets/auth_form_widgets.dart';
 import 'package:commercepal/services/localization_service.dart';
+import 'package:commercepal/core/utils/phone_countries.dart';
 
 enum LoginMethod { email, phone }
 
@@ -140,7 +141,7 @@ class _LoginMethodTab extends StatelessWidget {
   }
 }
 
-/// Phone number input for login (international, Ethiopia default).
+/// Phone number input for login; opens on the country the app is used in.
 class PhoneLoginInputField extends StatelessWidget {
   const PhoneLoginInputField({
     super.key,
@@ -168,7 +169,8 @@ class PhoneLoginInputField extends StatelessWidget {
           textDirection: TextDirection.ltr,
           child: IntlPhoneField(
             controller: controller,
-            initialCountryCode: 'ET',
+            initialCountryCode: PhoneCountries.defaultCode,
+            countries: PhoneCountries.all,
             flagsButtonPadding: const EdgeInsets.symmetric(
               horizontal: Spacing.sm,
             ),
@@ -188,7 +190,7 @@ class PhoneLoginInputField extends StatelessWidget {
               ),
             ),
             onChanged: (PhoneNumber phone) {
-              onCompleteNumberChanged?.call(phone.completeNumber);
+              onCompleteNumberChanged?.call(PhoneCountries.completeNumber(phone.countryCode, phone.number));
             },
             validator: validator ??
                 (PhoneNumber? phone) {
@@ -196,7 +198,7 @@ class PhoneLoginInputField extends StatelessWidget {
                     return context.tr('auth.login.phoneRequired');
                   }
                   final String normalized =
-                      PhoneUtils.normalizeLoginIdentifier(phone.completeNumber);
+                      PhoneUtils.normalizeLoginIdentifier(PhoneCountries.completeNumber(phone.countryCode, phone.number));
                   if (!PhoneUtils.isValidLoginIdentifier(normalized)) {
                     return context.tr('auth.login.phoneInvalid');
                   }
