@@ -27,8 +27,6 @@ import '../../data/models/product_image.dart';
 import '../widgets/reviews_section_widget.dart';
 import '../widgets/recommended_products_section.dart';
 import '../widgets/product_detail_shimmer.dart';
-import '../widgets/product_detail_action_pills.dart';
-import '../widgets/price_alert_button.dart';
 import '../widgets/product_details_error_view.dart';
 import 'package:commercepal/features/wishlist/data/wishlist_item.dart';
 import 'package:commercepal/features/wishlist/data/repository/wishlist_repository.dart';
@@ -651,8 +649,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                     rating: displayRating,
                                     reviewCount: displayReviewCount,
                                     onRatingTap: _scrollToReviews,
-                                    code: product.id,
-                                    category: product.categoryId,
                                     storeName: product.brandName.isNotEmpty
                                         ? product.brandName
                                         : (product.vendorName.isNotEmpty
@@ -675,23 +671,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                               )
                                             : null,
                                   ),
-                                  const SizedBox(height: Spacing.sm),
-                                  PriceAlertButton(
-                                    productId: product.id.isNotEmpty
-                                        ? product.id
-                                        : (widget.productId ?? ''),
-                                    currentPrice:
-                                        selectedVariant?.pricing?.currentPrice ??
-                                            product.pricing.currentPrice,
-                                    currency:
-                                        selectedVariant?.pricing?.currency
-                                                .isNotEmpty ==
-                                            true
-                                        ? selectedVariant!.pricing!.currency
-                                        : (product.pricing.currency.isNotEmpty
-                                            ? product.pricing.currency
-                                            : _getCurrency(context)),
-                                  ),
                                   Builder(
                                     builder: (BuildContext context) {
                                       final Map<String, String> specs =
@@ -707,27 +686,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                           ),
                                         ],
                                       );
-                                    },
-                                  ),
-                                  const SizedBox(height: Spacing.md),
-                                  ProductDetailActionPills(
-                                    onCompanyProfile: () {
-                                      showCompanyProfileSheet(
-                                        context,
-                                        vendorName: product.vendorName,
-                                        brandName: product.brandName,
-                                        provider: product.provider,
-                                      );
-                                    },
-                                    onCustomerFeedback: () {
-                                      if (product.customerReviews.isEmpty) {
-                                        AppSnackbars.info(
-                                          context,
-                                          context.tr('product.noReviewsYet'),
-                                        );
-                                        return;
-                                      }
-                                      _scrollToReviews();
                                     },
                                   ),
                                   Builder(

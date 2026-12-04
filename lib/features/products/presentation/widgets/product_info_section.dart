@@ -13,8 +13,6 @@ class ProductInfoSection extends StatefulWidget {
     required this.currency,
     required this.rating,
     required this.reviewCount,
-    required this.code,
-    required this.category,
     this.priceText = '',
     this.originalPrice,
     this.storeName,
@@ -37,8 +35,6 @@ class ProductInfoSection extends StatefulWidget {
   final double? originalPrice;
   final double rating;
   final int reviewCount;
-  final String code;
-  final String category;
 
   /// Brand or vendor shown above the title.
   final String? storeName;
@@ -204,69 +200,6 @@ class _ProductInfoSectionState extends State<ProductInfoSection> {
             const SizedBox(height: Spacing.md),
             widget.variantSelector!,
           ],
-          if (widget.code.isNotEmpty || widget.category.isNotEmpty) ...<Widget>[
-            const SizedBox(height: Spacing.md),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Spacing.md,
-                  vertical: Spacing.xs,
-                ),
-                child: Column(
-                  children: <Widget>[
-                    if (widget.code.isNotEmpty)
-                      _InfoRow(
-                        label: context.tr('productDetail.code'),
-                        value: widget.code,
-                      ),
-                    if (widget.code.isNotEmpty && widget.category.isNotEmpty)
-                      const Divider(),
-                    if (widget.category.isNotEmpty)
-                      _InfoRow(
-                        label: context.tr('productDetail.category'),
-                        value: widget.category,
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Flexible(
-            child: SelectableText(
-              value,
-              textAlign: TextAlign.end,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
         ],
       ),
     );
