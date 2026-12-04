@@ -1,5 +1,6 @@
 import 'package:commercepal/core/utils/phone_utils.dart';
 import 'package:commercepal/features/profile/data/repository/profile_repository.dart';
+import 'package:commercepal/core/utils/phone_countries.dart';
 
 /// Parsed phone values for pre-filling [IntlPhoneField].
 class ParsedPhoneForField {
@@ -56,7 +57,8 @@ ParsedPhoneForField parseProfilePhoneForField(String raw) {
 
   final digits = raw.replaceAll(RegExp(r'\D'), '');
   return ParsedPhoneForField(
-    initialCountryCode: 'ET',
+    // No saved number: start on the country the app is used in.
+    initialCountryCode: digits.isEmpty ? PhoneCountries.defaultCode : 'ET',
     localNumber: digits,
     completeNumber: normalized.isNotEmpty ? normalized : digits,
   );
