@@ -20,6 +20,10 @@ class PaymentConstants {
     if (normalized == 'TELEBIRR' || normalized == 'TELE_BIRR') {
       return 'TELE_BIRR';
     }
+    // The provider is listed as KASAPAY; the checkout payment item is KASAPAY_MPESA_KEN (web).
+    if (normalized == 'KASAPAY') {
+      return 'KASAPAY_MPESA_KEN';
+    }
     return normalized;
   }
 
